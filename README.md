@@ -4,9 +4,14 @@ A self-contained browser dashboard for demonstrating automotive cybersecurity co
 
 - Simulated ECU/CAN communication
 - Live CAN sniffer and packet log
-- UDS-style diagnostic client
+- UDS diagnostic client with ISO 14229 service decoding
+- ECU profiles with diagnostic session, security level, lockout, DID, and DTC state
+- Security Access seed/key workflow with failed-key delay behavior
+- DID and DTC modules for ReadDataByIdentifier, ReadDTCInformation, and ClearDiagnosticInformation demos
+- ISO-TP multi-frame response reconstruction demo
 - Attack lab for CAN flood, replay, ID spoofing, and diagnostic abuse
-- Detection alerts and scanner findings
+- Detection alerts for UDS abuse, session escalation, DTC clearing, Security Access probing, firmware download behavior, replay, spoofing, and floods
+- Scanner findings and assessment-style report export
 - Text report generation and export
 
 ## Run
@@ -17,4 +22,4 @@ No package installation or build step is required.
 
 ## Notes
 
-This is an educational simulator. It does not send traffic to real CAN hardware yet, but the UI and data model are shaped so a future bridge can feed frames from SocketCAN, PCAN, CANable, or a Python backend.
+This is an educational simulator. It does not send traffic to real CAN hardware yet, but the UI and data model are shaped so a future bridge can feed frames from SocketCAN, PCAN, CANable, Vector, Kvaser, or a Python backend using `python-can` and `udsoncan`.

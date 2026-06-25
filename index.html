@@ -21,6 +21,7 @@
           <a href="#overview" class="active">Overview</a>
           <a href="#sniffer">CAN Sniffer</a>
           <a href="#uds">UDS Client</a>
+          <a href="#uds-intel">UDS Intel</a>
           <a href="#scanner">Scanner</a>
           <a href="#reports">Reports</a>
         </nav>
@@ -155,10 +156,17 @@
                 Service
                 <select id="udsService">
                   <option value="0x10">0x10 Diagnostic Session Control</option>
+                  <option value="0x11">0x11 ECU Reset</option>
+                  <option value="0x14">0x14 Clear Diagnostic Information</option>
+                  <option value="0x19">0x19 Read DTC Information</option>
                   <option value="0x22">0x22 Read Data by Identifier</option>
+                  <option value="0x28">0x28 Communication Control</option>
                   <option value="0x27">0x27 Security Access</option>
                   <option value="0x2E">0x2E Write Data by Identifier</option>
                   <option value="0x31">0x31 Routine Control</option>
+                  <option value="0x34">0x34 Request Download</option>
+                  <option value="0x36">0x36 Transfer Data</option>
+                  <option value="0x37">0x37 Request Transfer Exit</option>
                   <option value="0x3E">0x3E Tester Present</option>
                 </select>
               </label>
@@ -166,9 +174,35 @@
                 Payload
                 <input id="udsPayload" value="F1 90" spellcheck="false">
               </label>
+              <label>
+                Security Key
+                <input id="securityKey" value="12 34 56 78" spellcheck="false">
+              </label>
               <button id="sendUds" class="primary">Send Request</button>
             </div>
             <div class="terminal" id="udsConsole" aria-live="polite"></div>
+          </article>
+
+          <article id="uds-intel" class="module-panel">
+            <div class="panel-header">
+              <div>
+                <h3>UDS Intel</h3>
+                <p>Decoded sessions, security levels, DIDs, DTCs, NRCs, and ISO-TP</p>
+              </div>
+              <button id="runIsoTpDemo">ISO-TP Demo</button>
+            </div>
+            <div class="state-grid" id="ecuStateGrid"></div>
+            <div class="intel-grid">
+              <section>
+                <span class="label">DID Database</span>
+                <div id="didList" class="mini-list"></div>
+              </section>
+              <section>
+                <span class="label">DTC Store</span>
+                <div id="dtcList" class="mini-list"></div>
+              </section>
+            </div>
+            <div class="terminal compact-terminal" id="isotpConsole" aria-live="polite"></div>
           </article>
 
           <article id="scanner" class="module-panel">
