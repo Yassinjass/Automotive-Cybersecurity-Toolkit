@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Automotive Cybersecurity Toolkit</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary">
+        <div class="brand">
+          <div class="brand-mark">ACT</div>
+          <div>
+            <h1>AutoSec Toolkit</h1>
+            <p>CAN, UDS, scanner, reports</p>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Toolkit modules">
+          <a href="#overview" class="active">Overview</a>
+          <a href="#sniffer">CAN Sniffer</a>
+          <a href="#uds">UDS Client</a>
+          <a href="#scanner">Scanner</a>
+          <a href="#reports">Reports</a>
+        </nav>
+
+        <div class="connection-panel">
+          <span class="label">ECU Link</span>
+          <strong id="connectionState">Simulated ECU</strong>
+          <span id="busLoadMini">Bus load 0%</span>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Automotive Cybersecurity Toolkit</p>
+            <h2>ECU Communication & CAN Threat Lab</h2>
+          </div>
+          <div class="topbar-actions">
+            <button id="toggleCapture" class="primary">Pause Capture</button>
+            <button id="clearLog">Clear</button>
+            <button id="downloadReport">Export Report</button>
+          </div>
+        </header>
+
+        <section id="overview" class="metric-grid" aria-label="Telemetry overview">
+          <article class="metric-card">
+            <span>Frames Captured</span>
+            <strong id="framesCaptured">0</strong>
+            <small id="framesRate">0 fps</small>
+          </article>
+          <article class="metric-card">
+            <span>Bus Load</span>
+            <strong id="busLoad">0%</strong>
+            <small>Estimated arbitration pressure</small>
+          </article>
+          <article class="metric-card">
+            <span>Alerts</span>
+            <strong id="alertCount">0</strong>
+            <small id="latestAlert">No active findings</small>
+          </article>
+          <article class="metric-card">
+            <span>ECU State</span>
+            <strong id="ecuState">Default</strong>
+            <small id="ecuSession">Session 0x01</small>
+          </article>
+        </section>
+
+        <section class="visual-band">
+          <div class="canvas-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Live CAN Traffic</h3>
+                <p>Frame frequency, identifier spread, and suspicious bursts</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Simulation profile">
+                <button class="selected" data-profile="normal">Normal</button>
+                <button data-profile="diagnostic">Diag</button>
+                <button data-profile="noisy">Noisy</button>
+              </div>
+            </div>
+            <canvas id="trafficCanvas" width="1200" height="360" aria-label="CAN traffic visualization"></canvas>
+          </div>
+
+          <div class="attack-panel">
+            <div class="panel-header compact">
+              <h3>Attack Lab</h3>
+              <span id="attackState">Idle</span>
+            </div>
+            <div class="attack-buttons">
+              <button data-attack="flood">CAN Flood</button>
+              <button data-attack="replay">Replay</button>
+              <button data-attack="spoof">ID Spoof</button>
+              <button data-attack="uds">UDS Abuse</button>
+            </div>
+            <div class="detector-list" id="detectorList"></div>
+          </div>
+        </section>
+
+        <section class="module-grid">
+          <article id="sniffer" class="module-panel wide">
+            <div class="panel-header">
+              <div>
+                <h3>CAN Sniffer</h3>
+                <p>Timestamped frames with live filtering and severity tags</p>
+              </div>
+              <div class="filter-row">
+                <input id="canFilter" type="search" placeholder="Filter ID, data, source">
+                <select id="severityFilter" aria-label="Severity filter">
+                  <option value="all">All</option>
+                  <option value="info">Info</option>
+                  <option value="warn">Warn</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>ID</th>
+                    <th>DLC</th>
+                    <th>Data</th>
+                    <th>Source</th>
+                    <th>Signal</th>
+                    <th>Severity</th>
+                  </tr>
+                </thead>
+                <tbody id="canTable"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article id="uds" class="module-panel">
+            <div class="panel-header">
+              <div>
+                <h3>UDS Diagnostic Client</h3>
+                <p>Simulated ISO 14229 service requests</p>
+              </div>
+            </div>
+            <div class="form-stack">
+              <label>
+                Target ECU
+                <select id="targetEcu">
+                  <option value="engine">Engine ECU</option>
+                  <option value="brake">Brake ECU</option>
+                  <option value="body">Body Control</option>
+                  <option value="gateway">Gateway</option>
+                </select>
+              </label>
+              <label>
+                Service
+                <select id="udsService">
+                  <option value="0x10">0x10 Diagnostic Session Control</option>
+                  <option value="0x22">0x22 Read Data by Identifier</option>
+                  <option value="0x27">0x27 Security Access</option>
+                  <option value="0x2E">0x2E Write Data by Identifier</option>
+                  <option value="0x31">0x31 Routine Control</option>
+                  <option value="0x3E">0x3E Tester Present</option>
+                </select>
+              </label>
+              <label>
+                Payload
+                <input id="udsPayload" value="F1 90" spellcheck="false">
+              </label>
+              <button id="sendUds" class="primary">Send Request</button>
+            </div>
+            <div class="terminal" id="udsConsole" aria-live="polite"></div>
+          </article>
+
+          <article id="scanner" class="module-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Security Scanner</h3>
+                <p>ECU exposure, diagnostics, and misuse checks</p>
+              </div>
+              <button id="runScan">Run Scan</button>
+            </div>
+            <div id="scanResults" class="scan-results"></div>
+          </article>
+
+          <article id="reports" class="module-panel wide">
+            <div class="panel-header">
+              <div>
+                <h3>Report Generator</h3>
+                <p>Evidence summary for demos, labs, and assessments</p>
+              </div>
+              <button id="copyReport">Copy Summary</button>
+            </div>
+            <div class="report-grid">
+              <div>
+                <span class="label">Risk Score</span>
+                <strong id="riskScore">0</strong>
+              </div>
+              <div>
+                <span class="label">Top Finding</span>
+                <strong id="topFinding">None</strong>
+              </div>
+              <div>
+                <span class="label">Log Size</span>
+                <strong id="logSize">0 frames</strong>
+              </div>
+            </div>
+            <pre id="reportPreview"></pre>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
