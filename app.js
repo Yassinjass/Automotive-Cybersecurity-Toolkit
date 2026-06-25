@@ -139,6 +139,9 @@ const state = {
   busLoad: 0,
   selectedEcu: "engine",
   attackState: "Idle",
+  backendConnected: false,
+  backendStatus: "Frontend simulator",
+  eventSource: null,
   chartPoints: [],
   idWindow: new Map(),
   replayWindow: new Map(),
@@ -147,6 +150,8 @@ const state = {
 };
 
 const els = {
+  connectBackend: document.getElementById("connectBackend"),
+  disconnectBackend: document.getElementById("disconnectBackend"),
   toggleCapture: document.getElementById("toggleCapture"),
   clearLog: document.getElementById("clearLog"),
   downloadReport: document.getElementById("downloadReport"),
@@ -179,6 +184,7 @@ const els = {
   ecuState: document.getElementById("ecuState"),
   ecuSession: document.getElementById("ecuSession"),
   connectionState: document.getElementById("connectionState"),
+  backendState: document.getElementById("backendState"),
   attackState: document.getElementById("attackState"),
   riskScore: document.getElementById("riskScore"),
   topFinding: document.getElementById("topFinding"),
@@ -243,6 +249,19 @@ function pushFrame(frame) {
   state.frames.unshift(enriched);
   state.frames = state.frames.slice(0, 1000);
   analyzeFrame(enriched);
+}
+
+function pushBackendFrame(frame) {
+  const data = Array.isArray(frame.data)
+    ? frame.data.map((byte) => typeof byte === "string" ? parseInt(byte, 16) : byte).filter((byte) => Number.isFinite(byte))
+    : [];
+  pushFrame({
+    id: String(frame.id || "000").replace(/^0x/i, "").toUpperCase().padStart(3, "0"),
+    source: frame.source || "backend",
+    signal: frame.signal || "live-can",
+    data: padFrame(data),
+    time: frame.timestamp || nowStamp()
+  });
 }
 
 function addAlert(title, detail, severity = "warn", frame) {
@@ -582,9 +601,62 @@ function sendUdsRequest() {
   renderAll();
 }
 
+function connectBackend() {
+  if (state.eventSource) state.eventSource.close();
+  state.backendStatus = "Connecting to /events";
+  renderMetrics();
+  const stream = new EventSource("/events");
+  state.eventSource = stream;
+  stream.onopen = () => {
+    state.backendConnected = true;
+    state.backendStatus = "Live backend connected";
+    state.running = false;
+    els.toggleCapture.textContent = "Resume Capture";
+    logUds("Live backend connected. Dashboard is receiving real-time CAN/UDS frames from the Python data bridge.");
+    renderAll();
+  };
+  stream.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.type === "frame") pushBackendFrame(message.frame);
+    if (message.type === "status") state.backendStatus = message.message;
+    if (message.type === "uds") addUdsEvent(message.ecu || "gateway", message.direction || "observe", parseInt(message.service, 16), message.detail || "backend event", message.severity || "info");
+    renderAll();
+  };
+  stream.onerror = () => {
+    state.backendConnected = false;
+    state.backendStatus = "Backend disconnected";
+    if (state.eventSource) state.eventSource.close();
+    state.eventSource = null;
+    renderAll();
+  };
+}
+
+function disconnectBackend() {
+  if (state.eventSource) state.eventSource.close();
+  state.eventSource = null;
+  state.backendConnected = false;
+  state.backendStatus = "Frontend simulator";
+  logUds("Live backend disconnected. Frontend simulator is available.");
+  renderAll();
+}
+
+function requestBackendAttack(type) {
+  return fetch(`/api/attack?type=${encodeURIComponent(type)}`, { method: "POST" })
+    .then((response) => response.ok)
+    .catch(() => false);
+}
+
 function triggerAttack(type) {
   state.attackState = type.toUpperCase();
   els.attackState.textContent = state.attackState;
+  if (state.backendConnected) {
+    requestBackendAttack(type);
+    setTimeout(() => {
+      state.attackState = "Idle";
+      els.attackState.textContent = "Idle";
+    }, 2400);
+    return;
+  }
   if (type === "flood") {
     for (let i = 0; i < 42; i += 1) {
       pushFrame({ id: "000", source: "unknown", signal: "dominant-bus", data: [0xff, 0xff, i, 0x00, 0xaa, 0x55, 0x00, 0x00] });
@@ -826,7 +898,8 @@ function renderMetrics() {
   els.latestAlert.textContent = state.alerts[0] ? state.alerts[0].title : "No active findings";
   els.ecuState.textContent = `${name}`;
   els.ecuSession.textContent = `${ecu.name} ${ecu.session} / ${ecu.securityLevel}`;
-  els.connectionState.textContent = `${ecu.name} simulator`;
+  els.connectionState.textContent = state.backendConnected ? "Live CAN backend" : `${ecu.name} simulator`;
+  els.backendState.textContent = state.backendStatus;
 }
 
 function renderAll() {
@@ -840,7 +913,7 @@ function renderAll() {
 }
 
 function simulationTick() {
-  if (state.running) generateNormalFrames();
+  if (state.running && !state.backendConnected) generateNormalFrames();
   renderAll();
 }
 
@@ -890,6 +963,8 @@ function clearState() {
 }
 
 function bindEvents() {
+  els.connectBackend.addEventListener("click", connectBackend);
+  els.disconnectBackend.addEventListener("click", disconnectBackend);
   els.toggleCapture.addEventListener("click", () => {
     state.running = !state.running;
     els.toggleCapture.textContent = state.running ? "Pause Capture" : "Resume Capture";

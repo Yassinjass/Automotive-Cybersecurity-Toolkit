@@ -16,10 +16,36 @@ A self-contained browser dashboard for demonstrating automotive cybersecurity co
 
 ## Run
 
-Open `index.html` in a browser.
+### Option 1: Real-time backend demo
 
-No package installation or build step is required.
+```powershell
+python backend.py --host 127.0.0.1 --port 8000
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000
+```
+
+Then click `Connect Live Backend`. This starts a real-time Server-Sent Events stream from the Python backend into the dashboard.
+
+### Option 2: Frontend-only simulator
+
+Open `index.html` in a browser, or serve the folder:
+
+```powershell
+python -m http.server 5173 --bind 127.0.0.1
+```
+
+Open:
+
+```text
+http://127.0.0.1:5173/index.html
+```
 
 ## Notes
 
-This is an educational simulator. It does not send traffic to real CAN hardware yet, but the UI and data model are shaped so a future bridge can feed frames from SocketCAN, PCAN, CANable, Vector, Kvaser, or a Python backend using `python-can` and `udsoncan`.
+This is an educational and pilot-ready simulator. It includes a real-time Python streaming backend today. To connect a real ECU or bench network, replace `SimulatorCanAdapter` in `backend.py` with a `python-can` adapter for SocketCAN, PCAN, CANable, Vector, Kvaser, or another approved interface.
+
+For a manager demo, see `docs/manager-demo.md`.

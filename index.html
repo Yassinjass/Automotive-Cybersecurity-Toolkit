@@ -29,6 +29,7 @@
         <div class="connection-panel">
           <span class="label">ECU Link</span>
           <strong id="connectionState">Simulated ECU</strong>
+          <span id="backendState">Frontend simulator</span>
           <span id="busLoadMini">Bus load 0%</span>
         </div>
       </aside>
@@ -40,6 +41,8 @@
             <h2>ECU Communication & CAN Threat Lab</h2>
           </div>
           <div class="topbar-actions">
+            <button id="connectBackend" class="primary">Connect Live Backend</button>
+            <button id="disconnectBackend">Disconnect</button>
             <button id="toggleCapture" class="primary">Pause Capture</button>
             <button id="clearLog">Clear</button>
             <button id="downloadReport">Export Report</button>
